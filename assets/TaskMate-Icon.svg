@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 128 128">
+<title>TaskMate</title>
+<g id="Partners">
+<circle cx="32" cy="43" r="13" fill="#5146E5"/>
+<circle cx="86" cy="27" r="13" fill="#00AA87"/>
+</g>
+<path id="Completion" d="M22 72L54 104L106 52" stroke="#5146E5" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</svg>
