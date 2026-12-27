@@ -64,9 +64,9 @@ try {
 } catch { /* Private browsing may disable local storage. */ }
 // Local demo profiles personalise shortcuts only. Listings and activity are shared.
 const profileTypes=[
-  {label:'Volunteer',icon:'events',links:[['events','Find volunteer events']]},
-  {label:'Customer',icon:'search',links:[['services','Book a service'],['post','Post a task']]},
-  {label:'Service Provider',icon:'tasks',links:[['offer','Offer a service'],['tasks','Find paid tasks']]}
+  {label:'Volunteer',hint:'Join unpaid community events.',icon:'events',links:[['events','Find volunteer events']]},
+  {label:'Customer',hint:'Book a service or post a task.',icon:'search',links:[['services','Book a service'],['post','Post a task']]},
+  {label:'Service Provider',hint:'Find paid tasks or offer your skills.',icon:'tasks',links:[['offer','Offer a service'],['tasks','Find paid tasks']]}
 ];
 if(!Array.isArray(data.profiles)) data.profiles=[];
 if(typeof data.name!=='string') data.name='';
@@ -319,6 +319,50 @@ function serviceFilters(p){
   </form>
   ${chips||p.get('q')?`<div class="applied row">${chips}<a href="#services">Clear all</a></div>`:''}`;
 }
+function compareTasks(rows){
+  return `<details class="comparison">
+    <summary>Compare task budgets</summary>
+    <div class="compareBody">
+      <div class="scrollTable" tabindex="0" role="region" aria-label="Task comparison">
+        <table><caption>Matching tasks and budgets in Malaysian ringgit</caption>
+          <thead><tr><th scope="col">Task</th><th scope="col">Location</th><th scope="col">Budget</th></tr></thead>
+          <tbody>${rows.map(x=>`<tr><th scope="row">${esc(x.title)}</th><td>${esc(x.place)}</td><td>${rm(x.price)}</td></tr>`).join('')}</tbody>
+        </table>
+      </div>
+      <figure><canvas id="budgetChart" aria-hidden="true">Budget amounts are listed in the table above.</canvas>
+      <figcaption>Budgets start at RM0. Bar numbers follow the table order.</figcaption></figure>
+    </div></details>`;
+}
+function setupComparison(rows){
+  const chart=$('budgetChart');
+  if(!chart)return;
+  const panel=chart.closest('details');
+  function draw(){
+    if(!panel.open)return;
+    const w=chart.clientWidth, h=rows.length*36+8;
+    if(!w)return;
+    const scale=Math.min(window.devicePixelRatio||1,2);
+    chart.width=Math.round(w*scale);chart.height=Math.round(h*scale);
+    chart.style.height=h+'px';
+    const ctx=chart.getContext('2d');
+    if(!ctx)return;
+    ctx.scale(scale,scale);ctx.font='bold 14px Arial';ctx.textBaseline='middle';
+    const max=rows.reduce((v,x)=>Math.max(v,Number(x.price)),1);
+    const space=Math.max(1,w-132);
+    rows.forEach((x,i)=>{
+      const y=i*36+22;
+      ctx.fillStyle='#151b36';ctx.fillText(String(i+1),4,y,30);
+      ctx.fillStyle='#efeeff';ctx.fillRect(38,y-9,space,18);
+      ctx.fillStyle='#284bb0';ctx.fillRect(38,y-9,space*Number(x.price)/max,18);
+      ctx.fillText(rm(x.price),space+46,y,84);
+    });
+  }
+  panel.addEventListener('toggle',draw);
+  if('ResizeObserver' in window){
+    chartObserver=new ResizeObserver(draw);chartObserver.observe(panel);
+  }
+}
+let chartObserver;
 function listing(kind,p) {
   const isService=kind==='services', result=filtered(kind,p);
   const clear=new URLSearchParams(p);clear.delete('budget');
@@ -326,7 +370,7 @@ function listing(kind,p) {
   ${isService?serviceFilters(p)+`<h2 aria-live="polite">${result.length} ${result.length===1?'result':'results'}</h2>`:
     communityFinder(kind,p,result.length)}
   ${isService?`<p>Totals shown for ${p.get('minutes')==='90'?90:60} minutes. Per-visit prices stay fixed.</p>`:''}
-  ${result.length?`<div class="grid">${result.map(x=>isService?serviceCard(x,p):communityCard(x,kind,p)).join('')}</div>`:
+  ${result.length?`<div class="grid">${result.map(x=>isService?serviceCard(x,p):communityCard(x,kind,p)).join('')}</div>${kind==='tasks'?compareTasks(result):''}`:
   `<div class="panel"><h3>No matches for these filters</h3><p>Try a shorter search or another location.</p>
   <div class="row">${isService&&p.get('budget')?`<a class="btn" href="${esc(target(kind,clear))}">Remove budget limit</a>`:''}<a href="#${kind}">Show all</a></div></div>`}
   </section>`;
@@ -409,7 +453,7 @@ function record(ref,type,title,summary,extra={}) {
   data.activity.unshift({ref,type,title,summary,id,...extra});save();go('#confirmation/'+id);
 }
 function popup(title,content) {
-  dialog.innerHTML=`<h2 id="dialog-title">${title}</h2>${content}<p><button class="link" data-action="close">Close</button></p>`;
+  dialog.innerHTML=`<div class="dialogHead"><h2 id="dialog-title">${title}</h2><button type="button" class="dismiss" data-action="close">Close</button></div>${content}<p><button class="link" data-action="close">Close</button></p>`;
   dialog.showModal();
 }
 function updateProfile(name){
@@ -435,7 +479,7 @@ function showAccount(mode){
     const editing=Boolean(current);
     const register=mode==='register';
     title=editing?'Choose your role':'TaskMate';
-    const roles=profileTypes.map(t=>`<label><input type="radio" name="role" value="${t.label}" required ${type===t?'checked':''}>${icon(t.icon)}${t.label}</label>`).join('');
+    const roles=profileTypes.map(t=>`<label><input type="radio" name="role"  value="${t.label}" required ${type===t?'checked':''}>${icon(t.icon)}<span>${t.label}<small>${t.hint}</small></span></label>`).join('');
     content=`${editing?`<p>${esc(current.name)}</p>`:`<div class="accountTabs">
       <button data-action="login" aria-pressed="${!register}">Login</button>
       <button data-action="register" aria-pressed="${register}">Register</button></div>`}
@@ -686,6 +730,8 @@ function render(){
       if(!card.closest('details')) cardEntrance.observe(card);
     });
   }
+  chartObserver?.disconnect();
+  if(kind==='tasks'&&!id)setupComparison(filtered(kind,p));
   if(service)drawPrices(service,p);
   document.title='TaskMate | '+(path==='how'?'How TaskMate works':path==='home'?'Local skills. Shared progress.':main.querySelector('h1').textContent);
   main.focus({preventScroll:true});

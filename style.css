@@ -623,3 +623,28 @@ dialog:has(.accountBox){width:min(94%,460px);max-height:90dvh}
  [data-mode="register"] .credentials{grid-template-columns:repeat(2,minmax(0,1fr))}
  [data-mode="register"] .credentials label:first-child{grid-column:1/-1}
 }
+
+/* Account access and paid-task comparison */
+.dialogHead{display:flex;align-items:center;justify-content:space-between;gap:12px;background:white}
+dialog:has(.accountBox) .dialogHead{position:sticky;top:-28px;z-index:2;padding-block:8px;box-shadow:0 -8px white}
+.dialogHead h2{font-size:clamp(22px,5vw,30px)}
+.dismiss{min-height:44px;padding:8px 15px;background:#efeeff;color:#39329c;border:1px solid #5146e5;border-radius:10px}
+.dismiss:hover{color:white;background:#3730ae}
+.roles label span{min-width:0;overflow-wrap:anywhere}
+.roles label small{display:block;font-size:14px;font-weight:400;margin-top:2px}
+.roles input[type=radio]{flex:none}
+.comparison{margin-top:20px;border:1px solid #c8cce1;background:white;border-radius:16px}
+.comparison summary{cursor:pointer;color:#284bb0;font-weight:700;padding:16px}
+.compareBody{padding:0 16px 12px}
+.scrollTable{overflow-x:auto}
+.comparison table{min-width:0;overflow-wrap:anywhere}
+.comparison thead{background:#efeeff}
+.comparison tr>:last-child{text-align:right;white-space:nowrap;color:#284bb0;font-weight:bold}
+.comparison tbody{counter-reset:task}
+.comparison tbody th:before{counter-increment:task;content:counter(task) ". "}
+.comparison figure{margin:16px 0 4px}
+@media(max-width:480px){
+ dialog:has(.accountBox) .dialogHead{top:-18px}
+ .roles label{gap:8px;padding:10px}
+ .compareBody{padding-inline:10px}
+}
